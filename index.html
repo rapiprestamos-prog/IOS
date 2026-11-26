@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculadora de Préstamos</title>
+<!-- App para iPhone (pantalla de inicio) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Préstamos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  /* Layout estilo iOS: barra translúcida arriba; tarjetas blancas de esquinas amplias sobre gris claro; formulario a la izquierda, cotización a la derecha; una columna en el teléfono. */
+  :root {
+    --bg: #f5f5f7; --paper: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: rgb(60 60 67 / .14); --soft: #f2f2f7;
+    --fill: rgb(118 118 128 / .12); --bar-bg: rgb(245 245 247 / .78); --seg-on: #ffffff;
+    --petrol: #0071e3; --petrol-soft: rgb(0 113 227 / .1);
+    --copper: #c4590a; --copper-soft: rgb(255 149 0 / .14);
+    --violet: #5856d6; --violet-soft: rgb(88 86 214 / .12);
+    --ok: #248a3d; --warn: #b25000; --warn-soft: rgb(255 149 0 / .14);
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --shadow: 0 1px 1px rgb(0 0 0 / .03), 0 8px 28px rgb(0 0 0 / .06);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #000000; --paper: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --line: rgb(84 84 88 / .55); --soft: #2c2c2e;
+    --fill: rgb(118 118 128 / .24); --bar-bg: rgb(0 0 0 / .72); --seg-on: #636366;
+    --petrol: #0a84ff; --petrol-soft: rgb(10 132 255 / .18);
+    --copper: #ff9f0a; --copper-soft: rgb(255 159 10 / .18);
+    --violet: #7d7aff; --violet-soft: rgb(94 92 230 / .24);
+    --ok: #30d158; --warn: #ffb340; --warn-soft: rgb(255 159 10 / .16);
+    --shadow: none; color-scheme: dark } }
+  :root[data-theme="dark"] {
+    --bg: #000000; --paper: #1c1c1e; --ink: #f5f5f7; --muted: #98989d; --line: rgb(84 84 88 / .55); --soft: #2c2c2e;
+    --fill: rgb(118 118 128 / .24); --bar-bg: rgb(0 0 0 / .72); --seg-on: #636366;
+    --petrol: #0a84ff; --petrol-soft: rgb(10 132 255 / .18);
+    --copper: #ff9f0a; --copper-soft: rgb(255 159 10 / .18);
+    --violet: #7d7aff; --violet-soft: rgb(94 92 230 / .24);
+    --ok: #30d158; --warn: #ffb340; --warn-soft: rgb(255 159 10 / .16);
+    --shadow: none; color-scheme: dark }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.47 var(--body); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  .nav { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top, 0px); background: var(--bar-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: .5px solid var(--line); }
+  .nav-in { max-width: 1180px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .nav-t { font: 600 15px var(--body); }
+  .folio { font: 500 13px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .folio b { color: var(--ink); font-weight: 600; margin-left: 4px; }
+  .folio span { margin-left: 8px; }
+  .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; padding: 26px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+  header.top { display: grid; gap: 6px; }
+  .eyebrow { font: 600 13px var(--body); color: var(--petrol); margin: 0; }
+  h1 { font: 700 clamp(2rem, 5vw, 2.9rem)/1.06 var(--display); letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 2px 0 0; max-width: 62ch; font-size: 16px; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 410px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--paper); border-radius: 20px; box-shadow: var(--shadow); min-width: 0; }
+  form.panel { padding: 4px 20px 20px; display: grid; }
+  fieldset { border: 0; margin: 0; padding: 18px 0 20px; border-bottom: .5px solid var(--line); display: grid; gap: 14px; min-width: 0; }
+  fieldset:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+  legend { float: left; width: 100%; font: 700 19px var(--display); letter-spacing: -.02em; padding: 0; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  legend small { font: 500 13px var(--body); color: var(--muted); letter-spacing: 0; }
+  .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .r3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  label, .lab { display: grid; gap: 6px; font: 500 13px var(--body); color: var(--muted); min-width: 0; align-content: start; }
+  .in { display: flex; align-items: center; border-radius: 11px; background: var(--fill); overflow: hidden; transition: box-shadow .15s ease, background .15s ease; }
+  .in:focus-within { background: var(--paper); box-shadow: 0 0 0 2px var(--petrol), 0 0 0 5px var(--petrol-soft); }
+  .in i { font: 500 14px var(--body); font-style: normal; color: var(--muted); padding: 0 0 0 12px; }
+  .in i.suf { padding: 0 12px 0 0; font-size: 13px; }
+  input, select { font: 500 16px var(--body); font-variant-numeric: tabular-nums; color: var(--ink); background: transparent; border: 0; padding: 11px 12px; width: 100%; min-width: 0; outline: none; letter-spacing: -.01em; }
+  input::placeholder { color: var(--muted); opacity: .7; }
+  input[type="number"] { text-align: right; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  select { cursor: pointer; -webkit-appearance: none; appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+  select option, select optgroup { background: var(--paper); color: var(--ink); }
+  .hint { font: 400 12.5px/1.4 var(--body); color: var(--muted); }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; }
+  .seg button { font: 500 14px/1.25 var(--body); letter-spacing: -.01em; border: 0; border-radius: 8px; padding: 9px 6px; background: transparent; color: var(--ink); cursor: pointer; transition: background .2s ease, box-shadow .2s ease; }
+  .seg button[aria-pressed="true"] { background: var(--seg-on); font-weight: 600; box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+  .seg.two { grid-template-columns: 1fr 1fr; }
+  .seg.four { grid-template-columns: 1fr 1fr; }
+  .tarifas.off { opacity: .5; }
+  .auto-box { font-size: 14px; line-height: 1.5; color: var(--ink, #1a1a1a); background: var(--violet-soft); border-radius: 12px; padding: 12px 14px; }
+  .auto-box b { font-weight: 700; }
+  details.avz { border: .5px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  details.avz summary { cursor: pointer; font: 500 13px var(--body); color: var(--muted); }
+  details.avz[open] summary { margin-bottom: 12px; }
+  .avz-in { display: grid; gap: 14px; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+  .note-box { font-size: 13px; line-height: 1.45; color: var(--warn); background: var(--warn-soft); border-radius: 12px; padding: 10px 12px; }
+
+  .right { display: grid; gap: 20px; min-width: 0; }
+  .slip { scroll-margin-top: 64px; padding: 24px; display: grid; gap: 22px; }
+  .slip-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { font: 600 12px var(--body); letter-spacing: 0; padding: 5px 11px; border-radius: 99px; background: var(--petrol-soft); color: var(--petrol); }
+  .chip.c { background: var(--petrol-soft); color: var(--petrol); }
+  .chip.v { background: var(--violet-soft); color: var(--violet); }
+  .chip.w { background: var(--warn-soft); color: var(--warn); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: end; }
+  @media (max-width: 620px) { .hero { grid-template-columns: 1fr 1fr; } .hero .big { grid-column: 1 / -1; } }
+  .k { font: 500 13px var(--body); color: var(--muted); display: block; }
+  .big strong { display: block; white-space: nowrap; font: 700 clamp(2.2rem, 4.6vw, 3.3rem)/1.04 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.04em; margin: 2px 0 4px; }
+  .big span.sub { font-size: 13px; color: var(--muted); }
+  .fig b { display: block; font: 600 22px/1.2 var(--display); letter-spacing: -.025em; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .fig span { font-size: 12.5px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .cols { grid-template-columns: 1fr; } }
+  .cols > div { background: var(--soft); border-radius: 14px; padding: 14px 16px 10px; min-width: 0; }
+  h3 { font: 600 13px var(--body); color: var(--muted); margin: 0 0 6px; }
+  dl.lines { margin: 0; display: grid; }
+  dl.lines div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: .5px solid var(--line); }
+  dl.lines div:last-child { border-bottom: 0; }
+  dl.lines dt { color: var(--ink); font-size: 14px; }
+  dl.lines dd { margin: 0; font: 500 14.5px var(--body); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  dl.lines div.sub dt { padding-left: 14px; font-size: 13px; color: var(--muted); } dl.lines div.sub dd { font-size: 13px; color: var(--muted); }
+  dl.lines div.tot { border-bottom: 0; border-top: 0; padding-top: 9px; }
+  dl.lines div.tot dt, dl.lines div.tot dd { color: var(--ink); font-weight: 700; font-size: 15px; }
+  dl.lines div.tot + div { border-top: .5px solid var(--line); }
+  .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--fill); gap: 2px; }
+  .bar i { display: block; border-radius: 99px; transition: width .35s cubic-bezier(.2,.8,.2,1); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; vertical-align: 1px; }
+
+  .seguro { padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; }
+  @media (max-width: 720px) { .seguro { grid-template-columns: 1fr; } }
+  .seguro h2, .tabla h2 { font: 700 20px/1.2 var(--display); letter-spacing: -.025em; margin: 0 0 6px; text-wrap: balance; }
+  .seguro p { margin: 0; font-size: 14px; color: var(--muted); max-width: 52ch; }
+  table { width: 100%; border-collapse: collapse; font: 14px var(--body); font-variant-numeric: tabular-nums; }
+  th { text-align: right; font: 600 12px var(--body); color: var(--muted); padding: 10px 12px; border-bottom: .5px solid var(--line); background: var(--paper); white-space: nowrap; }
+  td { text-align: right; padding: 9px 12px; border-bottom: .5px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:hover td { background: var(--soft); }
+  .tarifas td.txt { text-align: left; color: var(--muted); }
+  .tarifas td.txt + td { white-space: normal; }
+  .tarifas tr.tot td { font-weight: 600; color: var(--violet); border-bottom: 0; }
+  .tarifas tr.on td { background: var(--petrol-soft); color: var(--petrol); font-weight: 600; }
+  .tabla { padding: 22px 24px; }
+  .tabla-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--body); letter-spacing: -.01em; padding: 11px 20px; border-radius: 99px; border: 0; cursor: pointer; background: var(--petrol); color: #fff; transition: transform .1s ease, filter .15s ease; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn svg { width: 17px; height: 17px; }
+  .btn[disabled] { opacity: .5; cursor: default; }
+  .msg { font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--warn); }
+  .table-box { overflow: auto; max-height: 540px; border-radius: 14px; border: .5px solid var(--line); }
+  .table-box th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+  td.seg-c { color: var(--violet); } td.int-c { color: var(--copper); }
+  tr.last td { font-weight: 600; }
+  tr.dic td { opacity: .5; }
+  tfoot td { font-weight: 700; border-bottom: 0; background: var(--soft); position: sticky; bottom: 0; }
+  .notes { font-size: 13px; color: var(--muted); margin: 0; padding: 18px 22px 18px 38px; max-width: none; display: grid; gap: 6px; background: var(--paper); border-radius: 20px; box-shadow: var(--shadow); }
+  .notes b { color: var(--ink); font-weight: 600; }
+  .mbar { display: none; }
+  @media (max-width: 900px) {
+    .mbar { display: flex; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 18px; background: var(--bar-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 8px 30px rgb(0 0 0 / .18), 0 0 0 .5px var(--line); }
+    .mbar .k { font-size: 12px; }
+    .mbar strong { display: block; font: 700 22px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .mbar .btn { padding: 10px 16px; font-size: 14px; }
+    .wrap { padding-bottom: 110px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar i, .seg button, .btn, .in { transition: none; } }
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Cotización">
+  <div class="nav-in">
+    <span class="nav-t">Préstamos</span>
+    <div class="folio">Cotización<b id="folio">—</b><span id="hoyTxt"></span></div>
+  </div>
+</nav>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Cotizador · igual al SIF</p>
+    <h1>Calculadora de Préstamos</h1>
+    <p class="lead">Agregado, descontado, sobre saldo y Préstamo Personal Agregado, con seguro de vida por edad. Descarga la tabla de letras en PDF.</p>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="f" novalidate>
+      <fieldset>
+        <legend>Tipo de préstamo</legend>
+        <div class="seg four" role="group" aria-label="Tipo de préstamo">
+          <button type="button" data-tipo="agre" aria-pressed="true">Agregado</button>
+          <button type="button" data-tipo="desc" aria-pressed="false">Descontado</button>
+          <button type="button" data-tipo="saldo" aria-pressed="false">Sobre saldo</button>
+          <button type="button" data-tipo="pers" aria-pressed="false">Préstamo Personal Agregado</button>
+        </div>
+        <span class="hint" id="tipoHint"></span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cliente</legend>
+        <label for="nombre">Nombre
+          <div class="in"><input id="nombre" type="text" value="" placeholder="Nombre del cliente" autocomplete="off"></div>
+        </label>
+        <div class="r2">
+          <label for="ident">Identificación
+            <div class="in"><input id="ident" type="text" value="" placeholder="Cédula o RUC" autocomplete="off"></div>
+          </label>
+          <label for="edad">Edad
+            <div class="in"><input id="edad" type="number" min="18" max="99" step="1" value="" placeholder="—"><i class="suf">años</i></div>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Seguro de vida <small id="segLeg"></small></legend>
+        <div class="auto-box" id="segAuto">El seguro de vida se calcula solo con la edad del cliente. No hay que escribir nada.</div>
+        <div class="note-box" id="edadAviso" hidden></div>
+        <details class="avz" id="segAvz">
+          <summary>Casos especiales del seguro (póliza endosada o monto fijo)</summary>
+          <div class="avz-in">
+        <div class="lab">¿Seguro de vida endosado?
+          <div class="seg two" role="group" aria-label="Seguro de vida endosado">
+            <button type="button" data-endo="no" aria-pressed="true">No</button>
+            <button type="button" data-endo="si" aria-pressed="false">Sí, endosado</button>
+          </div>
+          <span class="hint" id="endoHint">El seguro se cobra con el préstamo según la tarifa por edad.</span>
+        </div>
+        <div class="r2" id="segCampos">
+          <label for="factor">Factor por 1,000
+            <div class="in"><i>B/.</i><input id="factor" type="number" min="0" step="0.01" value="0.80"></div>
+            <span class="hint" id="factorHint">Según la edad</span>
+          </label>
+          <label for="recargo">Impuesto a prima
+            <div class="in"><input id="recargo" type="number" min="0" step="0.01" value="5"><i class="suf">%</i></div>
+            <span class="hint" id="factorTot"></span>
+          </label>
+        </div>
+        <label for="segMonto" id="segMontoLb">Monto del seguro de vida (opcional)
+          <div class="in"><i>B/.</i><input id="segMonto" type="number" min="0" step="0.01" value="" placeholder="Calculado"></div>
+          <span class="hint">Déjalo vacío. Solo se usa si el SIF trae el seguro con un monto fijo distinto al cálculo.</span>
+        </label>
+          </div>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Financiamiento</legend>
+        <label for="monto">Monto solicitado
+          <div class="in"><i>B/.</i><input id="monto" type="number" min="0" step="0.01" value="" placeholder="0.00"></div>
+        </label>
+        <div class="r2">
+          <label for="plazo">Plazo
+            <div class="in"><input id="plazo" type="number" min="1" max="600" step="1" value="" placeholder="—"><i class="suf">meses</i></div>
+          </label>
+          <label for="tasa">Tasa anual
+            <div class="in"><input id="tasa" type="number" min="0" step="0.01" value="12"><i class="suf">%</i></div>
+          </label>
+        </div>
+        <div class="r2">
+          <label for="feci">F.E.C.I.
+            <div class="in"><input id="feci" type="number" min="0" step="0.01" value="0"><i class="suf">%</i></div>
+          </label>
+          <label for="primer">Primer pago
+            <div class="in"><input id="primer" type="date"></div>
+          </label>
+        </div>
+        <div class="lab">¿Paga diciembre?
+          <div class="seg two" role="group" aria-label="Paga diciembre">
+            <button type="button" data-dic="si" aria-pressed="false">Sí</button>
+            <button type="button" data-dic="no" aria-pressed="true">No, salta diciembre</button>
+          </div>
+        </div>
+        <div class="r2" style="grid-template-columns:1.7fr 1fr">
+          <label for="frec">Frecuencia de pago
+            <div class="in"><select id="frec">
+              <optgroup label="Mensual (se calculan igual)">
+                <option value="DD">DD · Descuento directo</option>
+                <option value="PM">PM · Pagos mensuales</option>
+                <option value="05">05 · Pagos mensuales</option>
+                <option value="11">11 · Pagos mensuales</option>
+                <option value="02">02 · 02 pagos mensuales</option>
+                <option value="06">06 · 06 pagos mensuales</option>
+                <option value="06 06">06 06 · Seis pagos</option>
+                <option value="8">8 · 8 pagos mensuales</option>
+                <option value="10">10 · 10 pagos mensuales</option>
+                <option value="PV">PV · Pago voluntario</option>
+              </optgroup>
+              <optgroup label="Cada varios meses">
+                <option value="PB">PB · Bimestral (cada 2)</option>
+                <option value="PT">PT · Trimestral (cada 3)</option>
+                <option value="PC">PC · Cuatrimestral (cada 4)</option>
+                <option value="PS">PS · Semestral (cada 6)</option>
+                <option value="AN">AN · Anual (cada 12)</option>
+              </optgroup>
+              <optgroup label="Un solo pago">
+                <option value="PVE">PVE · Pago al vencimiento</option>
+              </optgroup>
+            </select></div>
+          </label>
+          <label for="nPagos">Cantidad de pagos
+            <div class="in"><input id="nPagos" type="number" min="1" max="600" step="1" placeholder="auto"></div>
+            <span class="hint" id="pagosHint">Automático</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gastos financiados</legend>
+        <div class="r2">
+          <label for="cierre">Gastos de cierre
+            <div class="in"><input id="cierre" type="number" min="0" step="0.01" value="14"><i class="suf">%</i></div>
+          </label>
+          <label for="timbre">Timbre por cada 100
+            <div class="in"><i>B/.</i><input id="timbre" type="number" min="0" step="0.01" value="0.10"></div>
+          </label>
+        </div>
+        <div class="r2">
+          <label for="itbms">I.T.B.M.S. comisión
+            <div class="in"><input id="itbms" type="number" min="0" step="0.01" value="7"><i class="suf">%</i></div>
+          </label>
+          <label for="serv">Servicio por descuento
+            <div class="in"><i>B/.</i><input id="serv" type="number" min="0" step="0.01" value="0"></div>
+          </label>
+        </div>
+        <span class="hint">El gasto de cierre incluye la comisión por manejo y el timbre; el I.T.B.M.S. se cobra sobre la comisión.</span>
+        <div class="r2">
+          <label for="bien">Seguro del bien (financiado)
+            <div class="in"><i>B/.</i><input id="bien" type="number" min="0" step="0.01" value="" placeholder="Escribe el monto"></div>
+          </label>
+          <span></span>
+        </div>
+        <div class="r2">
+          <label for="notariales">Notariales
+            <div class="in"><i>B/.</i><input id="notariales" type="number" min="0" step="0.01" value="0"></div>
+          </label>
+          <label for="escritura">Escritura
+            <div class="in"><i>B/.</i><input id="escritura" type="number" min="0" step="0.01" value="0"></div>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+
+    <div class="right">
+      <section class="panel slip" aria-live="polite">
+        <div class="slip-head">
+          <span class="chip c" id="chipTipo">Agregado</span>
+          <span class="chip v" id="chipSeg">Seguro de vida</span>
+        </div>
+        <div class="hero">
+          <div class="big"><span class="k" id="letraLbl">Letra mensual</span><strong id="letra">—</strong><span class="sub" id="letraSub"></span></div>
+          <div class="fig"><span class="k">Última letra</span><b id="ultima">—</b><span id="fechas"></span></div>
+          <div class="fig"><span class="k" id="obligLbl">Monto de la obligación</span><b id="oblig">—</b><span id="nLetras"></span></div>
+        </div>
+        <div class="cols">
+          <div>
+            <h3>Monto a financiar</h3>
+            <dl class="lines" id="linA"></dl>
+          </div>
+          <div>
+            <h3>Intereses y total</h3>
+            <dl class="lines" id="linB"></dl>
+          </div>
+        </div>
+        <div>
+          <div class="bar" aria-hidden="true"><i id="bc" style="background:var(--petrol)"></i><i id="bi" style="background:var(--copper)"></i><i id="bs" style="background:var(--violet)"></i></div>
+          <div class="legend"><span><b style="background:var(--petrol)"></b>Capital <span id="pc"></span></span><span><b style="background:var(--copper)"></b>Interés y FECI <span id="pi"></span></span><span><b style="background:var(--violet)"></b>Seguro <span id="ps"></span></span></div>
+        </div>
+      </section>
+
+      <section class="panel seguro">
+        <div>
+          <h2 id="segTitulo">Tarifa de seguro de vida</h2>
+          <p id="segExplica">Préstamo personal. La tarifa se toma de la edad del cliente y se cobra por cada B/. 1,000 de saldo, cada mes.</p>
+        </div>
+        <div class="table-box" style="max-height:none">
+          <table class="tarifas">
+            <thead id="segHead"></thead>
+            <tbody id="tarifas"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel tabla">
+    <div class="tabla-top">
+      <div><h2>Tabla de letras</h2><span class="msg" id="tablaSub"></span></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="msg" id="pdfMsg" role="status"></span>
+        <button class="btn" id="btnPdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Descargar PDF</button>
+      </div>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead><tr><th>Letra</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>F.E.C.I.</th><th>Vida</th><th>Monto letra</th><th>Saldo</th></tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot id="foot"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <ul class="notes">
+    <li><b>Agregado y Préstamo Personal Agregado:</b> el interés y el F.E.C.I. se calculan sobre el monto solicitado por todo el plazo. El seguro de vida (factor + impuesto a prima, por cada B/. 1,000) se calcula completo al inicio sobre el préstamo más los intereses, por los meses del plazo, y se financia. La obligación se reparte en letras iguales y la última ajusta los centavos.</li>
+    <li><b>Tarifas de seguro de vida por edad (18 a 70 años):</b> Préstamo Personal Agregado 0.80 / 0.86 / 2.00 / 2.69 / 3.30; Agregado, Descontado y Sobre saldo 1.62 / 1.68 / 2.00 / 2.69 / 3.30, por cada B/. 1,000.</li>
+    <li><b>Descontado:</b> monto de la obligación = (monto solicitado + servicio por descuento) ÷ (1 − % de cierre − tasa × meses ÷ 12). El gasto de cierre y el interés salen de la obligación. Encima se suman el I.T.B.M.S. de la comisión, el F.E.C.I., otros gastos y el seguro de vida (factor × meses sobre el monto total del financiamiento).</li>
+    <li><b>Sobre saldo:</b> en cada letra el interés, el F.E.C.I. y el seguro de vida se calculan sobre el saldo. La letra es fija: el total proyectado (monto a financiar + intereses + F.E.C.I. + seguro) dividido entre las letras; la última ajusta los centavos.</li>
+    <li><b>Gastos:</b> el gasto de cierre (% del monto solicitado) incluye la comisión por manejo y el timbre (B/. 0.10 por cada B/. 100 o fracción de la obligación). El I.T.B.M.S. se cobra sobre la comisión.</li>
+    <li><b>Al elegir el tipo se ponen solos:</b> impuesto a prima 5 % en Préstamo Personal Agregado y 7 % en los demás; timbre B/. 0.10 por cada 100 y F.E.C.I. 0 % en agregado, descontado y personal; timbre 0 y F.E.C.I. 1 % en sobre saldo. Todos se pueden cambiar.</li>
+    <li><b>Frecuencia de pago:</b> DD, PM, 05, 11, 02, 06, 06 06, 8, 10 y PV se calculan con pago mensual; PB cada 2 meses, PT cada 3, PC cada 4, PS cada 6, AN cada 12; PVE es un solo pago al final del plazo. La cantidad de pagos sale del plazo.</li>
+    <li><b>Paga diciembre:</b> si es "No", se quitan los pagos que caen en diciembre; la obligación se reparte entre los pagos que quedan (ej. 97 meses desde noviembre = 89 pagos). La tabla sale como la tabla teórica del SIF: una fila por cada mes del plazo, el interés, el F.E.C.I. y la vida divididos entre los meses del plazo, diciembre con letra 0 y el enero siguiente con capital 0.</li>
+    <li><b>Seguro del bien:</b> el SIF no lo calcula; se escribe el monto (por ejemplo 418.74) y se financia.</li>
+    <li><b>El seguro de vida es automático en los cuatro tipos:</b> solo se escribe la edad del cliente; la tarifa, el impuesto a prima y el monto salen solos, como en el SIF. En "Casos especiales" se puede marcar póliza endosada o poner un monto fijo (el monto fijo no aplica en sobre saldo).</li>
+    <li><b>Seguro endosado:</b> el cliente presenta su propia póliza endosada y no se cobra seguro en el préstamo.</li>
+    <li>Cotización referencial; las cifras finales salen del sistema.</li>
+  </ul>
+</div>
+
+<div class="mbar" aria-live="polite">
+  <div><span class="k" id="mLbl">Letra mensual</span><strong id="mLetra">—</strong></div>
+  <button class="btn" type="button" id="mVer">Ver cotización</button>
+</div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script>
+const TARIFAS_PERS = [[18, 35, 0.80], [36, 45, 0.86], [46, 55, 2.00], [56, 65, 2.69], [66, 70, 3.30]];
+const TARIFAS_OTROS = [[18, 35, 1.62], [36, 45, 1.68], [46, 55, 2.00], [56, 65, 2.69], [66, 70, 3.30]];
+const tablaTarifas = () => (tipo === "pers" ? TARIFAS_PERS : TARIFAS_OTROS);
+const $ = id => document.getElementById(id);
+const val = id => { const v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; };
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const fmt = n => "B/. " + (isFinite(n) ? n : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = n => (isFinite(n) ? n : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NOMBRES = { agre: "Agregado", desc: "Descontado", saldo: "Sobre saldo", pers: "Préstamo Personal Agregado" };
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const CAMPOS = ["nombre", "ident", "edad", "factor", "recargo", "monto", "plazo", "tasa", "feci", "primer", "frec", "cierre", "timbre", "itbms", "serv", "bien", "segMonto", "notariales", "escritura"];
+const KEY = "calc-prestamos-v5";
+// valores de cada producto en el SIF (cotizaciones 15286 y 14722)
+const POR_TIPO = {
+  pers: { recargo: 5, timbre: "0.10", feci: 0, dic: false },
+  agre: { recargo: 7, timbre: "0.10", feci: 0, dic: false },
+  desc: { recargo: 7, timbre: "0.10", feci: 0, dic: true },
+  saldo: { recargo: 7, timbre: "0.00", feci: 1, dic: true }
+};
+const ponerTipo = () => { const d = POR_TIPO[tipo] || POR_TIPO.pers; for (const k in d) { if (k === "dic") pagaDic = d.dic; else $(k).value = d[k]; } };
+const GUARDAR = ["tasa", "frec", "cierre", "itbms"];
+const FREC = {
+  "DD": { n: "Descuento directo", m: 1, l: "mensual" },
+  "PM": { n: "Pagos mensuales", m: 1, l: "mensual" },
+  "05": { n: "Pagos mensuales", m: 1, l: "mensual" },
+  "11": { n: "Pagos mensuales", m: 1, l: "mensual" },
+  "02": { n: "02 pagos mensuales", m: 1, l: "mensual" },
+  "06": { n: "06 pagos mensuales", m: 1, l: "mensual" },
+  "06 06": { n: "Seis pagos", m: 1, l: "mensual" },
+  "8": { n: "8 pagos mensuales", m: 1, l: "mensual" },
+  "10": { n: "10 pagos mensuales", m: 1, l: "mensual" },
+  "PB": { n: "Pago bimestral", m: 2, l: "bimestral" },
+  "PT": { n: "Pago trimestral", m: 3, l: "trimestral" },
+  "PC": { n: "Pago cuatrimestral", m: 4, l: "cuatrimestral" },
+  "PS": { n: "Pago semestral", m: 6, l: "semestral" },
+  "AN": { n: "Anual", m: 12, l: "anual" },
+  "PV": { n: "Pago voluntario", m: 1, l: "mensual" },
+  "PVE": { n: "Pago al vencimiento", m: 0, l: "al vencimiento" }
+};  // m = meses entre pagos; 0 = un solo pago al final del plazo
+let tipo = "agre", endosado = false, pagaDic = false, pagosManual = false, factorManual = false, ultimo = null;
+const esPers = () => tipo === "pers";
+const baseTipo = () => (tipo === "pers" ? "agre" : tipo);
+
+function tarifaPorEdad(edad) { return tablaTarifas().find(t => edad >= t[0] && edad <= t[1]) || null; }
+function fechaTxt(d) { return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); }
+function sumarMeses(base, k) {
+  const d = new Date(base.getFullYear(), base.getMonth() + k, 1);
+  const ultimoDia = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(base.getDate(), ultimoDia)); return d;
+}
+function leerFecha(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+
+function calcular() {
+  const edad = Math.round(val("edad"));
+  const t = tarifaPorEdad(edad);
+  if (!factorManual) $("factor").value = t ? t[2].toFixed(2) : "0.00";
+  const sinSeguro = endosado || !t;
+  const fMes = sinSeguro ? 0 : r2(val("factor") * (1 + val("recargo") / 100)) / 1000; // por mes, por B/. 1 (redondeado como lo muestra el SIF)
+  const fExacto = sinSeguro ? 0 : val("factor") * (1 + val("recargo") / 100) / 1000;
+  const fc = FREC[$("frec").value] || FREC.DD;
+  const segFijo = endosado || tipo === "saldo" ? 0 : r2(val("segMonto"));
+
+  const M = val("monto"), n = Math.max(1, Math.round(val("plazo") || 1));
+  const step = fc.m || n;
+  // fechas de pago dentro del plazo; si no paga diciembre, se salta ese mes
+  const primer0 = leerFecha($("primer").value) || sumarMeses(new Date(), 1);
+  const pagos = [];
+  let prevK = -1;
+  for (let k = 0; k * step < n; k++) {
+    const d = sumarMeses(primer0, k * step);
+    if (!pagaDic && d.getMonth() === 11) continue;
+    pagos.push({ fecha: d, meses: prevK < 0 ? step : (k - prevK) * step }); prevK = k;
+  }
+  if (!pagos.length) pagos.push({ fecha: sumarMeses(primer0, 0), meses: step });
+  // cantidad de pagos escrita a mano: se generan esas fechas (mismo salto y regla de diciembre)
+  const nMan = pagosManual ? Math.round(val("nPagos")) : 0;
+  if (nMan >= 1 && nMan !== pagos.length) {
+    pagos.length = 0; prevK = -1;
+    for (let k = 0; pagos.length < nMan && k < 2400; k++) {
+      const d = sumarMeses(primer0, k * step);
+      if (!pagaDic && d.getMonth() === 11) continue;
+      pagos.push({ fecha: d, meses: prevK < 0 ? step : (k - prevK) * step }); prevK = k;
+    }
+  }
+  const N = pagos.length;
+  const tasa = val("tasa") / 100, feci = val("feci") / 100, a = tasa + feci;
+  const gCierre = r2(M * val("cierre") / 100), gNot = r2(val("notariales") + val("escritura")), serv = r2(val("serv")), bien = r2(val("bien"));
+  const gastos = base => {
+    const tim = base > 0 ? r2(Math.ceil(r2(base) / 100) * val("timbre")) : 0;
+    const com = r2(Math.max(gCierre - tim, 0));
+    const itb = r2(com * val("itbms") / 100);
+    return { tim, com, itb, cierreTot: r2(com + tim) };
+  };
+  const primer = leerFecha($("primer").value) || sumarMeses(new Date(), 1);
+  const fecha = k => pagos[k - 1].fecha;
+  const filas = [];
+  let Bo = 0, gC = 0, I = 0, FE = 0, S = 0, O = 0, ok = true, g = gastos(M), C = 0, fin = 0;
+
+  const bt = baseTipo();
+  const repartir = (Cap) => {
+    const L = r2(O / N);
+    let acc = { cap: 0, int: 0, feci: 0, seg: 0, letra: 0 };
+    if (!pagaDic && step === 1 && N > 1) {
+      // Como la tabla teórica del SIF (Firp414): una fila por cada mes del plazo, diciembre incluido.
+      // Interés, F.E.C.I. y vida se reparten entre los meses; diciembre lleva letra y capital en 0
+      // y el mes siguiente (enero) lleva capital 0.
+      const fin = pagos[N - 1].fecha, meses = [];
+      for (let k = 0; k < 2400; k++) {
+        const d = sumarMeses(primer0, k); meses.push(d);
+        if (d.getFullYear() === fin.getFullYear() && d.getMonth() === fin.getMonth()) break;
+      }
+      const R = meses.length;
+      let pagados = 0, salto = false;
+      meses.forEach((d, i) => {
+        const ult = i === R - 1, dic = d.getMonth() === 11;
+        const it = ult ? r2(I - acc.int) : r2(I / R), fe = ult ? r2(FE - acc.feci) : r2(FE / R), sg = ult ? r2(S - acc.seg) : r2(S / R);
+        let letra = 0, cap = 0;
+        if (dic) salto = true;
+        else {
+          pagados++;
+          letra = pagados === N ? r2(O - L * (N - 1)) : L;
+          cap = salto && !ult ? 0 : r2(letra - it - fe - sg);
+          salto = false;
+        }
+        acc.cap = r2(acc.cap + cap); acc.int = r2(acc.int + it); acc.feci = r2(acc.feci + fe); acc.seg = r2(acc.seg + sg); acc.letra = r2(acc.letra + letra);
+        filas.push({ k: i + 1, fecha: d, cap, int: it, feci: fe, seg: sg, letra, saldo: Math.max(0, r2(O - acc.letra)), dic });
+      });
+      return;
+    }
+    for (let k = 1; k <= N; k++) {
+      const ult = k === N;
+      let it, fe, sg, cap, letra;
+      if (!ult) { it = r2(I / N); fe = r2(FE / N); sg = r2(S / N); cap = r2(L - it - fe - sg); letra = L; }
+      else { it = r2(I - acc.int); fe = r2(FE - acc.feci); sg = r2(S - acc.seg); cap = r2(Cap - acc.cap); letra = r2(cap + it + fe + sg); }
+      acc.cap = r2(acc.cap + cap); acc.int = r2(acc.int + it); acc.feci = r2(acc.feci + fe); acc.seg = r2(acc.seg + sg); acc.letra = r2(acc.letra + letra);
+      filas.push({ k, fecha: fecha(k), cap, int: it, feci: fe, seg: sg, letra, saldo: Math.max(0, r2(O - acc.letra)) });
+    }
+  };
+
+  if (bt === "saldo") {
+    // Como el SIF: tabla teórica con cuota de (tasa + FECI + seguro) sobre el saldo; letra = total proyectado ÷ letras
+    const ri = tasa / 12, rf = feci / 12, rv = fMes, rvEx = fExacto;
+    const igual = pagos.every(x => x.meses === pagos[0].meses);
+    const proyectar = C0 => {
+      let Lt;
+      if (igual) {
+        const m = pagos[0].meses, rT = (ri + rf + rvEx) * m;
+        Lt = r2(rT === 0 ? C0 / N : C0 * rT / (1 - Math.pow(1 + rT, -N)));
+      } else {
+        // con meses saltados (diciembre), la cuota se busca para que el saldo termine en cero
+        const fin0 = L0 => { let b = C0; pagos.forEach(x => { b = b * (1 + (ri + rf + rvEx) * x.meses) - L0; }); return b; };
+        let lo = 0, hi = C0 * 2;
+        for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (fin0(mid) > 0) lo = mid; else hi = mid; }
+        Lt = r2((lo + hi) / 2);
+      }
+      let B = C0, Ii = 0, Fi = 0, Si = 0; const comp = [];
+      for (let k = 1; k <= N; k++) {
+        const mk = pagos[k - 1].meses;
+        const it = r2(B * ri * mk), fe = r2(B * rf * mk), sg = r2(B * rv * mk);
+        comp.push({ it, fe, sg }); Ii += it; Fi += fe; Si += sg;
+        B = r2(B - (Lt - it - fe - sg));
+      }
+      Ii = r2(Ii); Fi = r2(Fi); Si = r2(Si);
+      return { comp, I: Ii, FE: Fi, S: Si, O: r2(C0 + Ii + Fi + Si) };
+    };
+    // Como el SIF (cotización 14789): el timbre se calcula sobre el monto total del financiamiento
+    let Oest = M, P;
+    for (let i = 0; i < 12; i++) {
+      g = gastos(Oest);
+      C = r2(M + g.cierreTot + g.itb + gNot + serv + bien);
+      P = proyectar(C);
+      if (P.O === Oest) break;
+      Oest = P.O;
+    }
+    fin = C; I = P.I; FE = P.FE; S = P.S; O = P.O;
+    const comp = P.comp;
+    const L = r2(O / N);
+    let acc = 0;
+    comp.forEach((x, idx) => {
+      const k = idx + 1, ult = k === N;
+      const cap = ult ? r2(C - acc) : r2(L - x.it - x.fe - x.sg);
+      const letra = ult ? r2(cap + x.it + x.fe + x.sg) : L;
+      acc = r2(acc + cap);
+      filas.push({ k, fecha: fecha(k), cap, int: x.it, feci: x.fe, seg: x.sg, letra, saldo: Math.max(0, r2(C - acc)) });
+    });
+  } else if (bt === "agre") {
+    I = r2(M * tasa * n / 12); FE = r2(M * feci * n / 12);
+    O = M;
+    for (let i = 0; i < 8; i++) {
+      g = gastos(O);
+      const base = r2(M + g.cierreTot + g.itb + gNot + serv + bien + I + FE);
+      S = segFijo > 0 ? segFijo : r2(base * fMes * n);
+      O = r2(base + S);
+    }
+    C = r2(O - I - FE - S); fin = r2(C + S);
+    repartir(C);
+  } else {
+    // Como el SIF (cotización 15329): cierre e interés salen de la obligación;
+    // encima se suman I.T.B.M.S., F.E.C.I., gastos y el seguro de vida sobre el total.
+    const d = 1 - val("cierre") / 100 - tasa * n / 12;
+    if (!(d > 0) || !(1 - fMes * n > 0)) ok = false;
+    if (ok) {
+      const BoEx = (M + serv) / d;
+      gC = r2(BoEx * val("cierre") / 100);
+      I = r2(BoEx * tasa * n / 12);
+      Bo = r2(M + serv + gC + I); // el SIF suma las partes ya redondeadas (cotización 15366: 17,647.05)
+      FE = r2(Bo * feci * n / 12);
+      O = Bo;
+      for (let i = 0; i < 8; i++) {
+        const tim = r2(Math.ceil(r2(O) / 100) * val("timbre"));
+        const com = r2(Math.max(gC - tim, 0));
+        g = { tim, com, itb: r2(com * val("itbms") / 100), cierreTot: gC };
+        O = segFijo > 0 ? r2(Bo + g.itb + FE + gNot + bien + segFijo) : r2((Bo + g.itb + FE + gNot + bien) / (1 - fMes * n));
+      }
+      S = segFijo > 0 ? segFijo : r2(O * fMes * n);
+      O = r2(Bo + g.itb + FE + gNot + bien + S);
+      C = r2(O - I - FE - S); fin = Bo;
+      repartir(C);
+    } else { O = 0; filas.push({ k: 1, fecha: fecha(1), cap: 0, int: 0, feci: 0, seg: 0, letra: 0, saldo: 0 }); }
+  }
+  const falta = [];
+  if (!(M > 0)) falta.push("el monto");
+  if (!(val("plazo") >= 1)) falta.push("el plazo");
+  if (!endosado && !(edad > 0)) falta.push("la edad");
+  if (falta.length) ok = false;
+  const fUlt = filas.length ? filas[filas.length - 1].fecha : primer0;
+  const fFin = sumarMeses(primer0, n - 1);
+  const ultPago = step > 1 && fFin > fUlt ? fFin : fUlt; // SIF 15366: pago semestral de 6 meses, primer pago 20/12/2026, último 20/05/2027
+  return { ultPago, segFijo, Bo, falta, bien, tipo, bt, edad, t, sinSeguro, fMes, fc, step, M, n, N, tasa, feci, gCierre, gNot, serv, g, C, fin, I: r2(I), FE: r2(FE), S: r2(S), O, filas, ok, primer };
+}
+
+function pintar() {
+  const R = calcular(); ultimo = R;
+  const L = R.filas.find(x => x.letra > 0) || R.filas[0], U = R.filas[R.filas.length - 1];
+  $("chipTipo").textContent = NOMBRES[R.tipo] + " · " + $("frec").value;
+  const per = R.fc.l;
+  $("letraLbl").textContent = "Letra " + per;
+  $("tipoHint").textContent = esPers() ? "Interés agregado con seguro de vida según la tarifa por edad de préstamos personales." : (R.bt === "saldo" ? "Letra fija; el interés, el F.E.C.I. y el seguro de cada letra se calculan sobre el saldo." : "Seguro según la tarifa por edad de agregado, descontado y sobre saldo.");
+  $("letra").textContent = R.ok ? fmt(L.letra) : "—";
+  $("letraSub").textContent = (R.N > 1 ? R.N - 1 + " letras iguales y la última ajusta centavos" : "Un solo pago");
+  $("ultima").textContent = R.ok ? fmt(U.letra) : "—";
+  $("mLetra").textContent = R.ok ? fmt(L.letra) : "—";
+  $("mLbl").textContent = R.ok ? "Letra · total " + fmt(R.O) : "Faltan datos";
+  $("fechas").textContent = fechaTxt(L.fecha) + " al " + fechaTxt(R.ultPago);
+  $("oblig").textContent = R.ok ? fmt(R.O) : "—";
+  $("obligLbl").textContent = R.bt === "desc" ? "Monto total del financiamiento" : "Monto de la obligación";
+  $("nLetras").textContent = R.N + " " + (R.N === 1 ? "pago" : "pagos") + " · " + R.fc.n.toLowerCase();
+  if (!pagosManual) $("nPagos").value = R.N;
+  $("pagosHint").textContent = pagosManual ? "Manual · bórralo para volver a automático" : "Automático según el plazo";
+  if (R.falta.length) {
+    const txt = "Escribe " + R.falta.join(", ").replace(/, ([^,]*)$/, " y $1");
+    $("letraSub").textContent = txt; $("fechas").textContent = ""; $("nLetras").textContent = "";
+    if (!(val("plazo") >= 1) && !pagosManual) $("nPagos").value = "";
+  }
+  const ln = (t, v, c) => `<div class="${c || ""}"><dt>${t}</dt><dd>${fmt(v)}</dd></div>`;
+  const segFin = R.bt === "agre";
+  if (R.bt === "desc") {
+    $("linA").innerHTML = ln("Monto solicitado", R.M)
+      + ln("Gasto de cierre " + num(val("cierre")) + " %", R.g.cierreTot)
+      + ln("Comisión por manejo", R.g.com, "sub") + ln("Timbre", R.g.tim, "sub")
+      + ln("Intereses descontados " + num(R.tasa * 100) + " %", R.I)
+      + (R.serv ? ln("Servicio por descuento", R.serv) : "")
+      + ln("Monto de la obligación", R.Bo, "tot");
+    $("linB").innerHTML = ln("Monto de la obligación", R.Bo)
+      + ln("I.T.B.M.S. comisión " + num(val("itbms")) + " %", R.g.itb)
+      + ln("F.E.C.I.", R.FE)
+      + (R.gNot ? ln("Notariales y escritura", R.gNot) : "")
+      + (R.bien ? ln("Seguro del bien", R.bien) : "")
+      + ln("Seguro de vida", R.S)
+      + ln("Monto total del financiamiento", R.O, "tot");
+  } else {
+  $("linA").innerHTML = ln("Monto solicitado", R.M)
+    + ln("Gasto de cierre " + num(val("cierre")) + " %", R.g.cierreTot)
+    + ln("Comisión por manejo", R.g.com, "sub") + ln("Timbre", R.g.tim, "sub")
+    + ln("I.T.B.M.S. comisión " + num(val("itbms")) + " %", R.g.itb)
+    + (R.gNot ? ln("Notariales y escritura", R.gNot) : "")
+    + (R.serv ? ln("Servicio por descuento", R.serv) : "")
+    + (R.bien ? ln("Seguro del bien", R.bien) : "")
+    + (segFin ? ln("Seguro de vida", R.S) : "")
+    + ln("Monto a financiar", R.fin, "tot");
+  $("linB").innerHTML = R.bt === "agre"
+    ? ln("Intereses " + num(R.tasa * 100) + " %", R.I)
+      + ln("Préstamo + intereses", R.fin + R.I, "tot")
+      + ln("F.E.C.I. " + num(R.feci * 100) + " %", R.FE)
+      + ln("Monto total del financiamiento", R.O, "tot")
+    : ln("Intereses " + num(R.tasa * 100) + " %", R.I)
+      + ln("F.E.C.I.", R.FE)
+      + ln("Seguro de vida", R.S)
+      + ln("Monto total del financiamiento", R.O, "tot");
+  }
+  const capB = R.O - R.I - R.FE - R.S;
+  const tot = R.O || 1;
+  const pc = capB / tot * 100, pi = (R.I + R.FE) / tot * 100, ps = R.S / tot * 100;
+  $("bc").style.width = pc + "%"; $("bi").style.width = pi + "%"; $("bs").style.width = ps + "%";
+  $("pc").textContent = pc.toFixed(0) + "%"; $("pi").textContent = pi.toFixed(0) + "%"; $("ps").textContent = ps.toFixed(1) + "%";
+  $("factorTot").textContent = R.fMes ? "Factor total B/. " + (R.fMes * 1000).toFixed(2) + " por 1,000" : "";
+
+  // seguro
+  const fueraTabla = !R.t;
+  $("segAuto").innerHTML = endosado ? "Póliza endosada: el cliente trae su propio seguro, así que no se cobra seguro de vida en el préstamo."
+    : R.segFijo > 0 ? "Seguro de vida con monto fijo: <b>" + fmt(R.S) + "</b> (escrito en Casos especiales)."
+    : !R.edad ? "El seguro de vida se calcula solo. Escribe la <b>edad</b> del cliente y sale automático."
+    : fueraTabla ? "A esta edad no se cotiza seguro de vida."
+    : "Automático por la edad (" + R.edad + " años): tarifa " + R.t[2].toFixed(2) + " + " + num(val("recargo")) + " % = <b>B/. " + (R.fMes * 1000).toFixed(2) + " por 1,000</b>" + (R.ok ? " · Seguro de vida <b>" + fmt(R.S) + "</b>, ya va dentro de la letra." : ".");
+  if ((endosado || R.segFijo > 0 || factorManual) && !$("segAvz").open) $("segAvz").open = true;
+  $("edadAviso").hidden = !fueraTabla || endosado || !R.edad;
+  $("edadAviso").textContent = !R.edad ? "Escribe la edad del cliente para tomar la tarifa." : R.edad < 18 ? "La edad mínima de la tarifa es 18 años." : "La tarifa llega hasta los 70 años. A esta edad no se cotiza seguro de vida.";
+  $("segCampos").hidden = endosado;
+  $("segMontoLb").hidden = endosado || R.bt === "saldo";
+  $("endoHint").textContent = endosado ? "El cliente presenta su póliza endosada. No se cobra seguro en el préstamo." : "El seguro se cobra con el préstamo según la tarifa por edad.";
+  // solo Préstamo Personal Agregado usa edad y tabla de tarifas
+  const lbEdad = $("edad").closest("label");
+  lbEdad.hidden = false;
+  $("chipSeg").textContent = endosado ? "Seguro endosado" : R.segFijo > 0 ? "Seguro monto fijo " + fmt(R.segFijo) : (fueraTabla || !R.fMes ? "Sin seguro" : "Seguro B/. " + (R.fMes * 1000).toFixed(2) + " por 1,000");
+  $("segLeg").textContent = endosado ? "Endosado" : (R.t ? R.t[0] + " a " + R.t[1] + " años" : "Fuera de tabla");
+  $("factorHint").textContent = factorManual ? "Cambiado a mano" : "Según la edad";
+  document.querySelector(".tarifas").classList.toggle("off", endosado);
+  $("segTitulo").textContent = "Tarifa de seguro de vida · " + (esPers() ? "Préstamo personal" : "Agregado, descontado y sobre saldo");
+  $("segHead").innerHTML = "<tr><th>Desde la edad</th><th>Hasta la edad</th><th>Tarifa por 1,000</th></tr>";
+  $("tarifas").innerHTML = tablaTarifas().map(t => `<tr class="${R.t === t && !endosado ? "on" : ""}"><td>${t[0]}</td><td>${t[1]}</td><td>B/. ${t[2].toFixed(2)}</td></tr>`).join("");
+  $("segExplica").textContent = endosado
+    ? "Seguro endosado: el cliente trae su propia póliza a favor de la financiera, así que la letra no incluye seguro de vida."
+    : R.bt === "agre" && !esPers() ? "Agregado: la tarifa por edad más el impuesto a prima, por cada B/. 1,000 del préstamo más intereses, por los meses del plazo. Se calcula completo al inicio, se financia y se reparte en las letras."
+    : R.bt === "desc" ? "Descontado: la tarifa por edad más el impuesto a prima, por cada B/. 1,000 del monto total del financiamiento, por los meses del plazo. Se suma a la obligación junto con el I.T.B.M.S."
+    : (R.bt === "saldo"
+      ? "Sobre saldo: la tarifa por edad más el impuesto a prima, por cada B/. 1,000 del saldo de cada letra. La porción de seguro va dentro de la letra, que es fija: el seguro baja y el capital sube cada mes."
+      : "Préstamo Personal Agregado: la tarifa por edad más el impuesto a prima, por cada B/. 1,000 del préstamo más intereses, por los meses del plazo. Se calcula completo al inicio, se financia y se reparte en las letras.");
+
+  // tabla
+  $("tablaSub").textContent = R.falta.length ? NOMBRES[R.tipo] + " · " + R.fc.n : NOMBRES[R.tipo] + " · " + R.fc.n + " · " + R.N + " letras" + (R.filas.length !== R.N ? " en " + R.filas.length + " meses (diciembre en 0, como el SIF)" : "") + " · primer pago " + fechaTxt(L.fecha);
+  $("rows").innerHTML = R.ok ? R.filas.map((x, i) => `<tr class="${i === R.filas.length - 1 ? "last" : ""}${x.dic ? " dic" : ""}"><td>${x.k}</td><td>${fechaTxt(x.fecha)}</td><td>${num(x.cap)}</td><td class="int-c">${num(x.int)}</td><td>${num(x.feci)}</td><td class="seg-c">${num(x.seg)}</td><td><b>${num(x.letra)}</b></td><td>${num(x.saldo)}</td></tr>`).join("")
+    : `<tr><td colspan="8">${R.falta.length ? "Escribe " + R.falta.join(", ").replace(/, ([^,]*)$/, " y $1") + " para ver la tabla de letras." : "La tasa por el plazo supera el 100 %. Reduce la tasa o el plazo."}</td></tr>`;
+  const s = k => R.filas.reduce((a, x) => a + x[k], 0);
+  $("foot").innerHTML = R.ok ? `<tr><td>Total</td><td></td><td>${num(s("cap"))}</td><td>${num(s("int"))}</td><td>${num(s("feci"))}</td><td>${num(s("seg"))}</td><td>${num(s("letra"))}</td><td></td></tr>` : "";
+  guardar();
+}
+
+/* ---------- PDF ---------- */
+function armarPdf(R) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const W = doc.internal.pageSize.getWidth(), PET = [13, 74, 82], COP = [184, 98, 42], GRAY = [93, 111, 115];
+  doc.setFillColor(...PET); doc.rect(0, 0, W, 78, "F");
+  doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("Cotización de préstamo", 40, 40);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text("Tipo: " + NOMBRES[R.tipo] + "  ·  Frecuencia: " + $("frec").value + " " + R.fc.n, 40, 58);
+  doc.setFontSize(10); doc.text("No. " + $("folio").textContent, W - 40, 40, { align: "right" });
+  doc.text("Fecha: " + fechaTxt(new Date()), W - 40, 58, { align: "right" });
+  let y = 104;
+  doc.setTextColor(17, 38, 43); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("Datos del cliente", 40, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); y += 16;
+  const seguroTxt = endosado ? "Endosado (no se cobra)" : (R.fMes ? "B/. " + (R.fMes * 1000).toFixed(2) + " por 1,000 (" + num(+$("factor").value) + " + " + num(val("recargo")) + "% imp.)" : "Sin seguro");
+  doc.text("Nombre: " + ($("nombre").value || "—"), 40, y); doc.text("Identificación: " + ($("ident").value || "—"), 300, y); y += 14;
+  doc.text("Edad: " + (R.edad || "—") + " años", 40, y); doc.text("Seguro de vida: " + seguroTxt, 300, y); y += 22;
+
+  // cajas de resumen
+  const F1 = R.filas.find(x => x.letra > 0) || R.filas[0];
+  const cajas = [["Letra " + R.fc.l, fmt(F1.letra)], ["Última letra", fmt(R.filas[R.filas.length - 1].letra)], [R.bt === "desc" ? "Monto total" : "Monto de la obligación", fmt(R.O)], ["Cantidad de pagos", R.N + " · " + $("frec").value]];
+  const bw = (W - 80 - 30) / 4;
+  cajas.forEach((c, i) => {
+    const x = 40 + i * (bw + 10);
+    doc.setFillColor(238, 242, 243); doc.roundedRect(x, y, bw, 50, 6, 6, "F");
+    doc.setTextColor(...GRAY); doc.setFontSize(8); doc.text(c[0].toUpperCase(), x + 10, y + 16);
+    doc.setTextColor(...(i === 0 ? PET : [17, 38, 43])); doc.setFont("helvetica", "bold"); doc.setFontSize(i === 0 ? 14 : 12); doc.text(c[1], x + 10, y + 38);
+    doc.setFont("helvetica", "normal");
+  });
+  y += 66;
+  doc.autoTable({
+    startY: y, margin: { left: 40, right: 40 }, theme: "plain", styles: { fontSize: 9, cellPadding: 3 },
+    head: [["Concepto", "Monto", "Concepto", "Monto"]],
+    headStyles: { textColor: GRAY, fontStyle: "bold", fontSize: 8 },
+    columnStyles: { 1: { halign: "right" }, 3: { halign: "right" } },
+    body: [
+      ["Monto solicitado", fmt(R.M), "Plazo", R.n + " meses"],
+      ["Gasto de cierre " + num(val("cierre")) + " %", fmt(R.g.cierreTot), "Tasa de interés", num(R.tasa * 100) + " %"],
+      ["   Comisión por manejo", fmt(R.g.com), "Intereses", fmt(R.I)],
+      ["   Timbre", fmt(R.g.tim), "F.E.C.I. " + num(R.feci * 100) + " %", fmt(R.FE)],
+      ["I.T.B.M.S. comisión " + num(val("itbms")) + " %", fmt(R.g.itb), "Seguro de vida", fmt(R.S)],
+      ["Notariales y escritura", fmt(R.gNot), "Servicio por descuento", fmt(R.serv)],
+      ["Seguro del bien", fmt(R.bien), "Frecuencia", $("frec").value + " " + R.fc.n + (pagaDic ? "" : " · no paga diciembre")],
+      [R.bt === "desc" ? "Monto de la obligación" : "Monto a financiar", fmt(R.fin), R.bt === "agre" ? "Préstamo + intereses" : "Monto total", fmt(R.O)],
+      ["Primer pago", fechaTxt(F1.fecha), "Último pago", fechaTxt(R.ultPago)]
+    ],
+    didParseCell: d => { if (d.section === "body" && d.row.index === 7) d.cell.styles.fontStyle = "bold"; }
+  });
+  y = doc.lastAutoTable.finalY + 18;
+  doc.setTextColor(17, 38, 43); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("Tabla de letras", 40, y);
+  const tot = k => num(R.filas.reduce((a, x) => a + x[k], 0));
+  doc.autoTable({
+    startY: y + 8, margin: { left: 40, right: 40 },
+    head: [["No.", "Fecha", "Capital", "Interés", "F.E.C.I.", "Vida", "Monto letra", "Saldo"]],
+    body: R.filas.map(x => [x.k, fechaTxt(x.fecha), num(x.cap), num(x.int), num(x.feci), num(x.seg), num(x.letra), num(x.saldo)]),
+    foot: [["Total", "", tot("cap"), tot("int"), tot("feci"), tot("seg"), tot("letra"), ""]],
+    styles: { fontSize: 8.5, cellPadding: 3.5, halign: "right" },
+    columnStyles: { 0: { halign: "left" }, 1: { halign: "left" }, 6: { fontStyle: "bold" } },
+    headStyles: { fillColor: PET, textColor: 255, halign: "right" }, footStyles: { fillColor: [238, 242, 243], textColor: [17, 38, 43] },
+    alternateRowStyles: { fillColor: [247, 249, 249] },
+    didParseCell: d => { if (d.column.index < 2) d.cell.styles.halign = "left"; },
+    didDrawPage: () => {
+      const H = doc.internal.pageSize.getHeight();
+      doc.setFontSize(7.5); doc.setTextColor(...GRAY);
+      doc.text("Cotización referencial. Las cifras finales las confirma el sistema al formalizar el préstamo.", 40, H - 24);
+      doc.text("Página " + doc.internal.getNumberOfPages(), W - 40, H - 24, { align: "right" });
+    }
+  });
+  return doc;
+}
+function nombreArchivo() {
+  const n = ($("nombre").value || "cliente").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "cliente";
+  return "Cotizacion_" + n + "_" + $("folio").textContent + ".pdf";
+}
+function aviso(t, err) { $("pdfMsg").textContent = t; $("pdfMsg").className = "msg" + (err ? " err" : ""); }
+async function descargarPdf() {
+  if (!window.jspdf) { aviso("No cargó el generador de PDF. Revisa la conexión y vuelve a abrir la página.", true); return; }
+  const R = ultimo || calcular();
+  if (!R.ok) { aviso(R.falta.length ? "Escribe " + R.falta.join(", ") + " antes de descargar." : "Corrige la tasa o el plazo antes de descargar.", true); return; }
+  const doc = armarPdf(R), nombre = nombreArchivo();
+  const btn = $("btnPdf"); btn.disabled = true;
+  try {
+    if (window.AndroidPdf && window.AndroidPdf.savePdf) {
+      const b64 = doc.output("datauristring").split(",")[1];
+      const r = String(window.AndroidPdf.savePdf(nombre, b64) || "");
+      if (r.indexOf("ERR") === 0 || !r) aviso("No se pudo guardar el PDF: " + r.replace(/^ERR:?/, ""), true);
+      else aviso("Guardado en Descargas: " + nombre);
+    } else if (window.claude && window.claude.use) {
+      const dl = await window.claude.use("downloads");
+      await dl.save({ filename: nombre, data: doc.output("blob") });
+      aviso("PDF listo: " + nombre);
+    } else {
+      // App en el iPhone: abre el menú de compartir (Guardar en Archivos, WhatsApp, correo…)
+      const archivo = new File([doc.output("blob")], nombre, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        await navigator.share({ files: [archivo], title: nombre });
+        aviso("PDF listo: " + nombre);
+      } else {
+        doc.save(nombre);
+        aviso("PDF descargado: " + nombre);
+      }
+    }
+  } catch (e) {
+    const c = e && (e.name === "AbortError" ? "declined" : e.code);
+    aviso(c === "declined" ? "Descarga cancelada." : c === "rate_limited" ? "Ya hay una descarga esperando confirmación." : "No se pudo descargar el PDF.", c !== "declined");
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- estado del navegador ---------- */
+function guardar() {
+  try { const o = { tipo, endosado, pagaDic }; GUARDAR.forEach(k => o[k] = $(k).value); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+}
+function cargar() {
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || "null"); if (!o) return;
+    GUARDAR.forEach(k => { if (o[k] !== undefined && o[k] !== null && o[k] !== "") $(k).value = o[k]; });
+    if (o.tipo) tipo = o.tipo; endosado = !!o.endosado;
+  } catch (e) {}
+}
+function marcar() {
+  document.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === tipo));
+  document.querySelectorAll("[data-endo]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.endo === "si") === endosado));
+  document.querySelectorAll("[data-dic]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.dic === "si") === pagaDic));
+}
+
+(function iniciar() {
+  const hoy = new Date();
+  const p = sumarMeses(hoy, 1);
+  $("primer").value = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0") + "-" + String(p.getDate()).padStart(2, "0");
+  cargar();
+  ponerTipo();
+  if (!FREC[$("frec").value]) $("frec").value = "DD";
+  $("folio").textContent = String(hoy.getFullYear()).slice(2) + String(hoy.getMonth() + 1).padStart(2, "0") + String(hoy.getDate()).padStart(2, "0") + "-" + String(hoy.getHours()).padStart(2, "0") + String(hoy.getMinutes()).padStart(2, "0");
+  $("hoyTxt").textContent = hoy.getDate() + " " + MESES[hoy.getMonth()] + " " + hoy.getFullYear();
+  document.querySelectorAll("[data-tipo]").forEach(b => b.addEventListener("click", () => { tipo = b.dataset.tipo; factorManual = false; ponerTipo(); marcar(); pintar(); }));
+  document.querySelectorAll("[data-endo]").forEach(b => b.addEventListener("click", () => { endosado = b.dataset.endo === "si"; marcar(); pintar(); }));
+  document.querySelectorAll("[data-dic]").forEach(b => b.addEventListener("click", () => { pagaDic = b.dataset.dic === "si"; marcar(); pintar(); }));
+  $("factor").addEventListener("input", () => { factorManual = true; });
+  $("nPagos").addEventListener("input", () => { pagosManual = $("nPagos").value.trim() !== ""; });
+  $("edad").addEventListener("input", () => { factorManual = false; });
+  $("f").addEventListener("input", pintar);
+  $("f").addEventListener("submit", e => e.preventDefault());
+  $("btnPdf").addEventListener("click", descargarPdf);
+  $("mVer").addEventListener("click", () => document.querySelector(".slip").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+  window.appBack = () => false;
+  marcar(); pintar();
+})();
+// funciona sin internet una vez instalada
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
